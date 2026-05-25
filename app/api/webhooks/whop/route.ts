@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { fetchPaymentNet } from "@/lib/whop";
+import { calculateCommission } from "@/lib/commission";
 
 // ── Webhook verification ────────────────────────────────────────────
 // Whop sends the webhook secret in the "webhook-secret" header.
@@ -224,12 +226,18 @@ async function handlePaymentSucceeded(data: any): Promise<ZapierContext | null> 
   const closer = paymentLink.closer;
   const paymentAmount = whopAmount(data);
 
-  let commissionAmount = 0;
-  if (closer.commissionType === "percentage") {
-    commissionAmount = paymentAmount * (closer.commissionValue / 100);
-  } else {
-    commissionAmount = closer.commissionValue;
-  }
+  // Fetch Whop's after-fee net for this payment; fall back to gross when
+  // unavailable (demo mode, fetch error, or fees not yet populated).
+  const netInfo = await fetchPaymentNet(data.id);
+  const netAmount = netInfo?.net ?? paymentAmount;
+  const feeAmount = netInfo?.fee ?? 0;
+
+  // Commission is calculated on the net (after-fee) amount.
+  const commissionAmount = calculateCommission(
+    closer.commissionType,
+    closer.commissionValue,
+    netAmount,
+  );
 
   const existingPayments = await prisma.payment.count({
     where: { paymentLinkId: paymentLink.id, status: "succeeded" },
@@ -250,6 +258,8 @@ async function handlePaymentSucceeded(data: any): Promise<ZapierContext | null> 
       customerId: data.user?.id,
       membershipId: data.membership?.id,
       amount: paymentAmount,
+      feeAmount,
+      netAmount,
       currency: data.currency || "usd",
       status: "succeeded",
       paidAt: whopDate(data.paid_at),
@@ -261,12 +271,15 @@ async function handlePaymentSucceeded(data: any): Promise<ZapierContext | null> 
     update: {
       status: "succeeded",
       paidAt: whopDate(data.paid_at),
+      feeAmount,
+      netAmount,
+      commissionAmount,
       whopWebhookData: data,
     },
   });
 
   console.log(
-    `Payment recorded: $${paymentAmount} from ${data.user?.name || "unknown"} via plan ${planId}`
+    `Payment recorded: gross $${paymentAmount} / net $${netAmount} (fee $${feeAmount}) from ${data.user?.name || "unknown"} via plan ${planId}`
   );
 
   return { data, paymentLink, closer, paymentAmount };

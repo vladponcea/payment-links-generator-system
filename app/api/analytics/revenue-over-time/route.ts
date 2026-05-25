@@ -49,6 +49,7 @@ export async function GET(request: NextRequest) {
       },
       select: {
         amount: true,
+        netAmount: true,
         paidAt: true,
       },
       orderBy: { paidAt: "asc" },
@@ -67,7 +68,7 @@ export async function GET(request: NextRequest) {
     for (const payment of payments) {
       if (payment.paidAt) {
         const key = new Date(payment.paidAt).toISOString().split("T")[0];
-        revenueByDate[key] = (revenueByDate[key] || 0) + payment.amount;
+        revenueByDate[key] = (revenueByDate[key] || 0) + (payment.netAmount ?? payment.amount);
       }
     }
 

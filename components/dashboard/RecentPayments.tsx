@@ -11,11 +11,12 @@ interface RecentPayment {
   customerName: string | null;
   customerEmail: string | null;
   amount: number;
+  netAmount: number | null;
   status: string;
   paidAt: string | null;
   installmentNumber: number | null;
   productName: string | null;
-  closer: { name: string };
+  closer: { name: string } | null;
   paymentLink: {
     productName: string;
     planType: string;
@@ -112,12 +113,12 @@ export function RecentPayments({ from, to, closerId }: RecentPaymentsProps) {
                       </p>
                     </div>
                   </td>
-                  <td className="py-3 px-4 text-sm">{payment.closer.name}</td>
+                  <td className="py-3 px-4 text-sm">{payment.closer?.name || "—"}</td>
                   <td className="py-3 px-4 text-sm text-cyber-muted">
                     {displayProductName(payment.paymentLink?.productName || payment.productName)}
                   </td>
                   <td className="py-3 px-4 text-right font-[family-name:var(--font-jetbrains)] text-sm text-white">
-                    {formatCurrency(payment.amount)}
+                    {formatCurrency(payment.netAmount ?? payment.amount)}
                     {payment.installmentNumber &&
                       payment.paymentLink?.splitPayments && (
                         <span className="text-xs text-cyber-muted ml-1">

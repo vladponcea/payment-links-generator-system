@@ -31,6 +31,7 @@ model PaymentLink {
   closerId               String   @map("closer_id")
   whopPlanId             String   @map("whop_plan_id")
   whopProductId          String   @map("whop_product_id")
+  whopAccountId          String?  @map("whop_account_id")
   productName            String   @map("product_name")
   purchaseUrl            String   @map("purchase_url")
   planType               String   @map("plan_type")
@@ -60,16 +61,19 @@ model PaymentLink {
 model Payment {
   id                String    @id @default(cuid())
   whopPaymentId     String    @unique @map("whop_payment_id")
-  closerId          String    @map("closer_id")
+  closerId          String?   @map("closer_id")
   paymentLinkId     String?   @map("payment_link_id")
   whopPlanId        String?   @map("whop_plan_id")
   whopProductId     String?   @map("whop_product_id")
+  whopAccountId     String?   @map("whop_account_id")
   productName       String?   @map("product_name")
   customerEmail     String?   @map("customer_email")
   customerName      String?   @map("customer_name")
   customerId        String?   @map("customer_id")
   membershipId      String?   @map("membership_id")
   amount            Float
+  feeAmount         Float?    @map("fee_amount")
+  netAmount         Float?    @map("net_amount")
   currency          String    @default("usd")
   status            String
   paidAt            DateTime? @map("paid_at")
@@ -79,13 +83,13 @@ model Payment {
   isRecurring       Boolean   @default(false) @map("is_recurring")
   commissionAmount  Float?    @map("commission_amount")
   whopWebhookData   Json?     @map("whop_webhook_data")
-  zapierStatus      String?   @map("zapier_status")   // "sent", "failed", "skipped"
+  zapierStatus      String?   @map("zapier_status") // "sent", "failed", "skipped"
   zapierError       String?   @map("zapier_error")
   zapierSentAt      DateTime? @map("zapier_sent_at")
   createdAt         DateTime  @default(now()) @map("created_at")
   updatedAt         DateTime  @updatedAt @map("updated_at")
 
-  closer      User         @relation(fields: [closerId], references: [id])
+  closer      User?        @relation(fields: [closerId], references: [id])
   paymentLink PaymentLink? @relation(fields: [paymentLinkId], references: [id])
 
   @@map("payments")
@@ -94,6 +98,7 @@ model Payment {
 model WebhookEvent {
   id            String    @id @default(cuid())
   whopMessageId String    @unique @map("whop_message_id")
+  whopAccountId String?   @map("whop_account_id")
   eventType     String    @map("event_type")
   payload       Json
   processedAt   DateTime? @map("processed_at")
@@ -104,15 +109,17 @@ model WebhookEvent {
 }
 
 model AppSettings {
-  id                 String    @id @default("default")
-  whopWebhookId      String?   @map("whop_webhook_id")
-  webhookSecret      String?   @map("webhook_secret")
-  webhookUrl         String?   @map("webhook_url")
-  zapierWebhookUrl   String?   @map("zapier_webhook_url")
-  enabledProductIds  Json?     @default("[]") @map("enabled_product_ids")
-  registeredAt       DateTime? @map("registered_at")
-  createdAt          DateTime  @default(now()) @map("created_at")
-  updatedAt          DateTime  @updatedAt @map("updated_at")
+  id                    String    @id
+  whopWebhookId         String?   @map("whop_webhook_id")
+  webhookSecret         String?   @map("webhook_secret")
+  webhookUrl            String?   @map("webhook_url")
+  zapierWebhookUrl      String?   @map("zapier_webhook_url")
+  onboardingWebhookUrl  String?   @map("onboarding_webhook_url")
+  onboardingWebhookUrl2 String?   @map("onboarding_webhook_url_2")
+  enabledProductIds     Json?     @default("[]") @map("enabled_product_ids")
+  registeredAt          DateTime? @map("registered_at")
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
 
   @@map("app_settings")
 }

@@ -23,7 +23,7 @@ interface DownPayment {
   customerEmail: string | null;
   commissionAmount: number | null;
   productName: string | null;
-  closer: { id: string; name: string };
+  closer: { id: string; name: string } | null;
   paymentLink: {
     id: string;
     productName: string;
@@ -277,7 +277,7 @@ export default function DownPaymentsPage() {
                         className="py-3 px-4 text-sm"
                         onClick={() => { setSelectedPayment(payment); setDetailOpen(true); }}
                       >
-                        {payment.closer.name}
+                        {payment.closer?.name || "—"}
                       </td>
                       <td
                         className="py-3 px-4 text-sm text-cyber-muted"
@@ -392,7 +392,7 @@ export default function DownPaymentsPage() {
               </div>
               <div>
                 <p className="text-cyber-muted text-xs mb-1">Closer</p>
-                <p className="text-white">{selectedPayment.closer.name}</p>
+                <p className="text-white">{selectedPayment.closer?.name || "—"}</p>
               </div>
               <div>
                 <p className="text-cyber-muted text-xs mb-1">Down Payment</p>

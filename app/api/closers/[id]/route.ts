@@ -43,7 +43,7 @@ export async function GET(
 
     const totalRevenue = await prisma.payment.aggregate({
       where: { closerId: id, status: "succeeded" },
-      _sum: { amount: true },
+      _sum: { netAmount: true },
     });
 
     const totalCommission = await prisma.payment.aggregate({
@@ -55,7 +55,7 @@ export async function GET(
       success: true,
       data: {
         ...closer,
-        totalRevenue: totalRevenue._sum.amount || 0,
+        totalRevenue: totalRevenue._sum.netAmount || 0,
         totalCommission: totalCommission._sum.commissionAmount || 0,
       },
     });
