@@ -38,7 +38,6 @@ export async function GET(request: NextRequest) {
       },
       select: {
         amount: true,
-        netAmount: true,
         productName: true,
         whopProductId: true,
       },
@@ -59,7 +58,7 @@ export async function GET(request: NextRequest) {
           sales: 0,
         };
       }
-      productMap[key].revenue += payment.netAmount ?? payment.amount;
+      productMap[key].revenue += payment.amount;
       productMap[key].sales += 1;
     }
 
