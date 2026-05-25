@@ -1,29 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getUserFromRequest } from "@/lib/auth";
-
-/**
- * Revenue + sale count for a given filter, counting net of Whop fees.
- *
- * Uses `netAmount` but falls back to gross `amount` for any row where
- * `netAmount` is still null (un-backfilled / fee fetch failed), matching the
- * `netAmount ?? amount` semantics used by the other analytics endpoints so the
- * dashboard total always reconciles with the per-closer/product breakdowns.
- */
-async function revenueAndCount(where: Prisma.PaymentWhereInput) {
-  const [net, nullNetGross] = await Promise.all([
-    prisma.payment.aggregate({ where, _sum: { netAmount: true }, _count: true }),
-    prisma.payment.aggregate({
-      where: { ...where, netAmount: null },
-      _sum: { amount: true },
-    }),
-  ]);
-  return {
-    revenue: (net._sum.netAmount || 0) + (nullNetGross._sum.amount || 0),
-    count: net._count,
-  };
-}
 
 export async function GET(request: NextRequest) {
   try {
@@ -33,7 +10,8 @@ export async function GET(request: NextRequest) {
     const to = searchParams.get("to");
 
     // Build date filter
-    const dateFilter: Prisma.DateTimeFilter = {};
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const dateFilter: any = {};
     if (from) {
       const d = new Date(from);
       if (!isNaN(d.getTime())) dateFilter.gte = d;
@@ -47,7 +25,7 @@ export async function GET(request: NextRequest) {
 
     // Closer filter: closers only see their own data; admins can filter by closerId param
     const closerIdParam = searchParams.get("closerId");
-    const closerFilter: Prisma.PaymentWhereInput =
+    const closerFilter =
       user?.role === "closer"
         ? { closerId: user.userId }
         : closerIdParam
@@ -55,30 +33,40 @@ export async function GET(request: NextRequest) {
         : {};
 
     // All-time revenue (always unfiltered by date, but filtered by closer)
-    const allTime = await revenueAndCount({ status: "succeeded", ...closerFilter });
+    const allTimeResult = await prisma.payment.aggregate({
+      where: { status: "succeeded", ...closerFilter },
+      _sum: { amount: true },
+      _count: true,
+    });
 
     // Revenue for selected period
-    const period = hasDateFilter
-      ? await revenueAndCount({
-          status: "succeeded",
-          ...closerFilter,
-          paidAt: dateFilter,
-        })
-      : allTime;
+    const periodResult = await prisma.payment.aggregate({
+      where: {
+        status: "succeeded",
+        ...closerFilter,
+        ...(hasDateFilter ? { paidAt: dateFilter } : {}),
+      },
+      _sum: { amount: true },
+      _count: true,
+    });
 
-    // Comparison period (same duration, immediately prior)
-    let prev = { revenue: 0, count: 0 };
+    // Calculate comparison period (same duration, immediately prior)
+    let prevResult = { _sum: { amount: null as number | null }, _count: 0 };
     if (hasDateFilter && dateFilter.gte) {
-      const start = new Date(dateFilter.gte as Date);
-      const end = dateFilter.lte ? new Date(dateFilter.lte as Date) : new Date();
+      const start = new Date(dateFilter.gte);
+      const end = dateFilter.lte ? new Date(dateFilter.lte) : new Date();
       const duration = end.getTime() - start.getTime();
       const prevStart = new Date(start.getTime() - duration);
       const prevEnd = new Date(start.getTime() - 1);
 
-      prev = await revenueAndCount({
-        status: "succeeded",
-        ...closerFilter,
-        paidAt: { gte: prevStart, lte: prevEnd },
+      prevResult = await prisma.payment.aggregate({
+        where: {
+          status: "succeeded",
+          ...closerFilter,
+          paidAt: { gte: prevStart, lte: prevEnd },
+        },
+        _sum: { amount: true },
+        _count: true,
       });
     }
 
@@ -88,12 +76,12 @@ export async function GET(request: NextRequest) {
       _sum: { commissionAmount: true },
     });
 
-    const allTimeRevenue = allTime.revenue;
-    const allTimeSales = allTime.count;
-    const periodRevenue = period.revenue;
-    const periodSales = period.count;
-    const prevRevenue = prev.revenue;
-    const prevSales = prev.count;
+    const allTimeRevenue = allTimeResult._sum.amount || 0;
+    const allTimeSales = allTimeResult._count;
+    const periodRevenue = periodResult._sum.amount || 0;
+    const periodSales = periodResult._count;
+    const prevRevenue = prevResult._sum.amount || 0;
+    const prevSales = prevResult._count;
     const totalCommission = commissionResult._sum.commissionAmount || 0;
 
     const averageDealSize = periodSales > 0 ? periodRevenue / periodSales : 0;

@@ -368,11 +368,11 @@ export default function PaymentLinksPage() {
             </div>
 
             {/* Payments against this link */}
-            {linkDetails && (linkDetails as { payments?: Array<{ id: string; amount: number; netAmount: number | null; status: string; paidAt: string; installmentNumber: number | null }> }).payments && (
+            {linkDetails && (linkDetails as { payments?: Array<{ id: string; amount: number; status: string; paidAt: string; installmentNumber: number | null }> }).payments && (
               <div>
                 <p className="text-cyber-muted text-xs mb-2 uppercase tracking-wider">Payments Received</p>
                 <div className="space-y-2">
-                  {((linkDetails as { payments: Array<{ id: string; amount: number; netAmount: number | null; status: string; paidAt: string; installmentNumber: number | null; customerEmail?: string }> }).payments).map((p) => (
+                  {((linkDetails as { payments: Array<{ id: string; amount: number; status: string; paidAt: string; installmentNumber: number | null; customerEmail?: string }> }).payments).map((p) => (
                     <div key={p.id} className="flex items-center justify-between text-sm bg-cyber-black rounded-lg p-3">
                       <div className="flex items-center gap-3">
                         <StatusBadge status={p.status} />
@@ -381,7 +381,7 @@ export default function PaymentLinksPage() {
                         </span>
                       </div>
                       <span className="font-[family-name:var(--font-jetbrains)] text-white">
-                        {formatCurrency(p.netAmount ?? p.amount)}
+                        {formatCurrency(p.amount)}
                       </span>
                     </div>
                   ))}

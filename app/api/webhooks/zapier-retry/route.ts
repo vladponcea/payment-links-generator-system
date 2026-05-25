@@ -59,7 +59,7 @@ export async function POST(request: NextRequest) {
       paymentLink.planType === "split_pay" ||
       paymentLink.planType === "custom_split"
     );
-    const nameParts = (closer?.name || "").trim().split(/\s+/);
+    const nameParts = (closer.name || "").trim().split(/\s+/);
     const closerFirstName = nameParts[0] ?? "";
     const closerLastName = nameParts.slice(1).join(" ") ?? "";
 
