@@ -45,6 +45,7 @@ export async function GET(request: NextRequest) {
           },
           select: {
             amount: true,
+            netAmount: true,
             commissionAmount: true,
           },
         },
@@ -55,7 +56,7 @@ export async function GET(request: NextRequest) {
       .map((closer) => ({
         closerId: closer.id,
         closerName: closer.name,
-        revenue: closer.payments.reduce((sum, p) => sum + p.amount, 0),
+        revenue: closer.payments.reduce((sum, p) => sum + (p.netAmount ?? p.amount), 0),
         sales: closer.payments.length,
         commission: closer.payments.reduce(
           (sum, p) => sum + (p.commissionAmount || 0),

@@ -16,6 +16,8 @@ interface Payment {
   id: string;
   whopPaymentId: string;
   amount: number;
+  feeAmount: number | null;
+  netAmount: number | null;
   currency: string;
   status: string;
   paidAt: string | null;
@@ -26,7 +28,7 @@ interface Payment {
   commissionAmount: number | null;
   productName: string | null;
   whopWebhookData: unknown;
-  closer: { id: string; name: string };
+  closer: { id: string; name: string } | null;
   paymentLink: {
     id: string;
     productName: string;
@@ -189,12 +191,12 @@ export default function PaymentsPage() {
                         <p className="text-cyber-muted text-xs">{payment.customerEmail || "—"}</p>
                       </div>
                     </td>
-                    <td className="py-3 px-4 text-sm">{payment.closer.name}</td>
+                    <td className="py-3 px-4 text-sm">{payment.closer?.name || "—"}</td>
                     <td className="py-3 px-4 text-sm text-cyber-muted">
                       {displayProductName(payment.paymentLink?.productName || payment.productName)}
                     </td>
                     <td className="py-3 px-4 text-right font-[family-name:var(--font-jetbrains)] text-sm text-white">
-                      {formatCurrency(payment.amount)}
+                      {formatCurrency(payment.netAmount ?? payment.amount)}
                     </td>
                     <td className="py-3 px-4 text-right font-[family-name:var(--font-jetbrains)] text-sm text-cyber-green">
                       {payment.commissionAmount
@@ -220,7 +222,7 @@ export default function PaymentsPage() {
                     Totals ({payments.length} {payments.length === 1 ? "payment" : "payments"})
                   </td>
                   <td className="py-3 px-4 text-right font-[family-name:var(--font-jetbrains)] text-sm font-bold text-white">
-                    {formatCurrency(payments.reduce((sum, p) => sum + p.amount, 0))}
+                    {formatCurrency(payments.reduce((sum, p) => sum + (p.netAmount ?? p.amount), 0))}
                   </td>
                   <td className="py-3 px-4 text-right font-[family-name:var(--font-jetbrains)] text-sm font-bold text-cyber-green">
                     {formatCurrency(payments.reduce((sum, p) => sum + (p.commissionAmount || 0), 0))}
@@ -260,12 +262,20 @@ export default function PaymentsPage() {
               </div>
               <div>
                 <p className="text-cyber-muted text-xs mb-1">Closer</p>
-                <p className="text-white">{selectedPayment.closer.name}</p>
+                <p className="text-white">{selectedPayment.closer?.name || "—"}</p>
               </div>
               <div>
-                <p className="text-cyber-muted text-xs mb-1">Amount</p>
+                <p className="text-cyber-muted text-xs mb-1">Net Amount</p>
                 <p className="font-[family-name:var(--font-jetbrains)] text-lg text-white">
+                  {formatCurrency(selectedPayment.netAmount ?? selectedPayment.amount)}
+                </p>
+              </div>
+              <div>
+                <p className="text-cyber-muted text-xs mb-1">Gross / Whop Fee</p>
+                <p className="font-[family-name:var(--font-jetbrains)] text-sm text-cyber-muted">
                   {formatCurrency(selectedPayment.amount)}
+                  {" − "}
+                  {formatCurrency(selectedPayment.feeAmount ?? 0)}
                 </p>
               </div>
               <div>

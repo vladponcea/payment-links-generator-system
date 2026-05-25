@@ -35,7 +35,7 @@ export async function GET(request: NextRequest) {
     // All-time revenue (always unfiltered by date, but filtered by closer)
     const allTimeResult = await prisma.payment.aggregate({
       where: { status: "succeeded", ...closerFilter },
-      _sum: { amount: true },
+      _sum: { netAmount: true },
       _count: true,
     });
 
@@ -46,12 +46,12 @@ export async function GET(request: NextRequest) {
         ...closerFilter,
         ...(hasDateFilter ? { paidAt: dateFilter } : {}),
       },
-      _sum: { amount: true },
+      _sum: { netAmount: true },
       _count: true,
     });
 
     // Calculate comparison period (same duration, immediately prior)
-    let prevResult = { _sum: { amount: null as number | null }, _count: 0 };
+    let prevResult = { _sum: { netAmount: null as number | null }, _count: 0 };
     if (hasDateFilter && dateFilter.gte) {
       const start = new Date(dateFilter.gte);
       const end = dateFilter.lte ? new Date(dateFilter.lte) : new Date();
@@ -65,7 +65,7 @@ export async function GET(request: NextRequest) {
           ...closerFilter,
           paidAt: { gte: prevStart, lte: prevEnd },
         },
-        _sum: { amount: true },
+        _sum: { netAmount: true },
         _count: true,
       });
     }
@@ -76,11 +76,11 @@ export async function GET(request: NextRequest) {
       _sum: { commissionAmount: true },
     });
 
-    const allTimeRevenue = allTimeResult._sum.amount || 0;
+    const allTimeRevenue = allTimeResult._sum.netAmount || 0;
     const allTimeSales = allTimeResult._count;
-    const periodRevenue = periodResult._sum.amount || 0;
+    const periodRevenue = periodResult._sum.netAmount || 0;
     const periodSales = periodResult._count;
-    const prevRevenue = prevResult._sum.amount || 0;
+    const prevRevenue = prevResult._sum.netAmount || 0;
     const prevSales = prevResult._count;
     const totalCommission = commissionResult._sum.commissionAmount || 0;
 
